@@ -1,30 +1,36 @@
-import type { WaClient, WaIncomingMessageEvent } from 'zapo-js'
+import type { WASocket } from './client.js'
+import type { WAMessage, proto } from '@whiskeysockets/baileys'
 import { getCommand } from './commands/index.js'
 import { react } from './lib/react.js'
 
-function extractText(event: WaIncomingMessageEvent): string | undefined {
+function extractText(msg: proto.IMessage | null | undefined): string | undefined {
   return (
-    event.message?.conversation ??
-    event.message?.extendedTextMessage?.text ??
+    msg?.conversation ??
+    msg?.extendedTextMessage?.text ??
     undefined
   )
 }
 
-export function registerHandlers(client: WaClient) {
-  client.on('message', async (event) => {
-    const text = extractText(event)?.trim()
-    if (!text?.startsWith('!')) return
+export async function registerHandlers(sock: WASocket, m: WAMessage) {
+  if (m.key.fromMe || !m.message) return
 
-    const [rawName, ...args] = text.slice(1).split(/\s+/)
-    const cmd = getCommand(rawName)
+  const text = extractText(m.message)?.trim()
+  if (!text?.startsWith('!')) return
 
-    if (!cmd) return
+  const [rawName, ...args] = text.slice(1).split(/\s+/)
+  const cmd = getCommand(rawName)
+  if (!cmd) return
 
+  console.log(`[cmd] !${rawName}`, args)
+
+  try {
+    await cmd(sock, m.key, args)
+  } catch (err) {
+    console.error(`[${rawName}] error:`, err)
     try {
-      await cmd(client, event, args)
-    } catch (err) {
-      await react(client, event, '❌')
-      console.error(`[${rawName}]`, err)
+      await react(sock, m.key, '❌')
+    } catch (reactErr) {
+      console.error(`[${rawName}] react failed:`, reactErr)
     }
-  })
+  }
 }

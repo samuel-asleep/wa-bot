@@ -1,10 +1,12 @@
-import type { WaClient, WaIncomingMessageEvent } from 'zapo-js'
+import type { WASocket } from '../client.js'
+import type { proto } from '@whiskeysockets/baileys'
 
-export async function react(client: WaClient, event: WaIncomingMessageEvent, emoji: string) {
-  const jid = event.key.remoteJid!
-  await client.message.send(jid, { type: 'reaction', emoji, target: event })
+export async function react(sock: WASocket, key: proto.IMessageKey, emoji: string) {
+  await sock.sendMessage(key.remoteJid!, {
+    react: { text: emoji, key }
+  })
 }
 
-export async function clearReaction(client: WaClient, event: WaIncomingMessageEvent) {
-  await react(client, event, '')
+export async function clearReaction(sock: WASocket, key: proto.IMessageKey) {
+  await react(sock, key, '')
 }

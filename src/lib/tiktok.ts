@@ -1,5 +1,3 @@
-import { Readable } from 'node:stream'
-
 interface TikTokResult {
   videoUrl: string
   author: string
@@ -41,7 +39,7 @@ export async function fetchTikTok(url: string): Promise<TikTokResult> {
   }
 }
 
-export async function streamTikTokVideo(videoUrl: string): Promise<Readable> {
+export async function streamTikTokVideo(videoUrl: string): Promise<Buffer> {
   const res = await fetch(videoUrl, {
     headers: {
       Referer: 'https://ssstik.io/',
@@ -51,5 +49,5 @@ export async function streamTikTokVideo(videoUrl: string): Promise<Readable> {
 
   if (!res.ok || !res.body) throw new Error(`Video fetch failed: ${res.status}`)
 
-  return Readable.fromWeb(res.body as import('node:stream/web').ReadableStream)
+  return Buffer.from(await res.arrayBuffer())
 }
