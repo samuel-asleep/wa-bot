@@ -1,8 +1,10 @@
 import { createClient } from './client.js'
 import { registerHandlers } from './handler.js'
+import { startQrServer, setQr, clearQr } from './qrServer.js'
 import { DisconnectReason } from '@whiskeysockets/baileys'
 import { Boom } from '@hapi/boom'
-import qrcode from 'qrcode-terminal'
+
+startQrServer()
 
 async function start() {
   const { sock, saveCreds } = await createClient()
@@ -11,9 +13,12 @@ async function start() {
     if (events['connection.update']) {
       const { connection, lastDisconnect, qr } = events['connection.update']
 
-      if (qr) qrcode.generate(qr, { small: true })
+      if (qr) setQr(qr)
 
-      if (connection === 'open') console.log('Connected')
+      if (connection === 'open') {
+        clearQr()
+        console.log('Connected')
+      }
 
       if (connection === 'close') {
         const code = (lastDisconnect?.error as Boom)?.output?.statusCode
